@@ -56,8 +56,12 @@ main p {
 
 main code {
     background-color: #EEEEEE;
+    border-color: #777777;
+    border-style: solid;
+    border-width: 2px;
     display: table;
     min-width: 100%;
+    padding: 0.5em;
 }
 
 main pre {

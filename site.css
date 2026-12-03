@@ -95,6 +95,12 @@ footer a {
     font-weight: bold;
 }
 
+.file-path {
+    background-color: #EEEEEE;
+    font-family: 'Courier New', Courier, 'Lucida Console', Monaco, monospace;
+    font-weight: bold;
+}
+
 .notice {
     background-color: #FFFFF0;
     font-style: italic;

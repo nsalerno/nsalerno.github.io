@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<link rel="stylesheet" href="../normalize.css">
+<link rel="stylesheet" href="../site.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The purpose of the core assembly - NSalerno</title>
+</head>
+
+<body>
+
+<header>
+<h1>NSalerno</h1>
+</header>
+
+<nav>
+<ul>
+
+<li><a href="../index.html">Home</a></li>
+
+<li><a href="../about/index.html">About</a></li>
+
+<li><a href="./index.html">Blog</a></li>
+
+<li>
+<ul>
+<li><a href="./2026.html">2026</a></li>
+<li><a href="./i-am-a-coder.html">2026-08</a></li>
+<li><a href="./i-love-the-personal-computer.html">2026-09</a></li>
+<li><a href="./disclaimer-and-ground-rules.html">2026-10</a></li>
+<li><a href="./pay-your-taxes.html">2026-11</a></li>
+<li>2026-12</li>
+</ul>
+</li>
+
+<li><a href="../glossary/index.html">Glossary</a></li>
+
+<li><a href="../notes/index.html">Notes</a></li>
+
+</ul>
+</nav>
+
+<main>
+<article>
+
+<h1>The purpose of the core assembly</h1>
+
+<section>
+
+<p>I have noticed that developers using .NET create <span class="soft-emphasis">Core</span> projects in their code bases. I do this too. However, when I see how they design their Core assembly it makes me think that they missed the point of having a core assembly. I would like to share my view on the purpose of the core assembly and how it should be used.</p>
+
+<p>I do not know the history behind a core library. I first noticed it in .NET FX<sup>1</sup>. I don’t know if Microsoft invented the idiom or were inspired from another technology. I don’t recall seeing the concept in my early days as a C/C++/Delphi/Java<sup>2</sup> programmer. Regardless, I started seeing core assemblies in .NET FX, for example System.Core.dll.</p>
+
+<p class="notice">1: .NET FX is a moniker for .NET Framework, the <a href="https://www.urbandictionary.com/define.php?term=OG">OG</a> .NET exclusively for Windows.</p>
+
+<p class="notice">2: I was a Java developer in the early days and I don't recall seeing core jar files. However, doing a search quickly shows that the idiom of core jar files is in use.</p>
+
+<p>Exploring these core assemblies, I noticed something interesting. The name space of the root level public data types is not the same name as the assembly file name. As you may know, there is a guideline that advises to make the root level name space match the assembly’s file name. For example, if we have assembly <span class="file-path">Foo.Bar.Baz.dll</span> then its root level name space would be <span class="data-type">Foo.Bar.Baz</span>. However, this is not the case with Microsoft’s core assemblies. Why?</p>
+
+</section>
+
+<section>
+
+<h2>It’s about sharing (and sharing is caring)</h2>
+
+<p>What does it mean to be a core assembly? What does core mean in this context? Let’s start with the world itself. What does core mean? According to <a href="https://www.merriam-webster.com/dictionary/core">Merriam-Webster</a> it means the following:</p>
+
+<p class="soft-emphasis">noun: 1: a central and often foundational part usually distinct from the enveloping part by a difference in nature</p>
+
+<p>I interpret that to mean that the System assembly is a foundational piece of the .NET ecosystem of data types, libraries, and frameworks. Need an integer (and who doesn’t)? There is <span class="data-type">System.Int32</span>. Need an action delegate? There is <span class="data-type">System.Action</span>. Need an exception? There is <span class="data-type">System.Exception</span>. Need a timestamp? There is <span class="data-type">System.DateTime</span>. Need a tuple? There is <span class="data-type">System.Tuple<T1, T2, T3></span>. Need a string (and who doesn’t)? There is <span class="data-type">System.String</span>.</p>
+
+<p>The data types in the system assembly are needed by every assembly. Thus, these are truly core data types. They are core to developing .NET applications. Now, as regular developers we have to pull in the system name space with a using statement. However, let’s imagine we are developers of the .NET base class library development team.</p>
+
+<p>As authors of all the other assemblies underneath the <span class="data-type">System</span> name space it would be rather annoying to always need to write a using statement for pulling in <span class="data-type">System.Core</span>. By omitting <span class="soft-emphasis">Core</span> from the name space we now inherit all the top-level system data types for free (for example, we are working in the <span class="data-type">System.Collections</span> assembly project).</p>
+
+<p>I already know what you are thinking. <span class="soft-emphasis">“But Nicholas, .NET has implicit using that allows us to automatically include such common name spaces.”</span> That is a construct of modern .NET, it was not around in the beginning of .NET FX. My blog is relatively new, but this blog post was something I’ve thought about (and argued with coworkers) for many years now. I’m only now getting it on the record.</p>
+
+<p>But this goes beyond Microsoft and their system assemblies. Let's now imagine that we are developers in a <a href="https://en.wikipedia.org/wiki/Financial_technology">fintech</a> firm and we build software for the financial domain. A <a href="https://www.investopedia.com/terms/b/business-day.asp">business date</a> is a crucial concept in finance. It is also a crucial data type in any financial code base. I would say it is a core model concept and a core concrete data type.</p>
+
+<p>Thus, if I am building a trade management system then I would definitely have a core assembly that contains reusable data types that are needed by most (if not all) sub-assemblies that live inside the trading name space. I would have assembly <span class="data-type">NSalerno.Trading.Core</span> with top-level name space <span class="data-type">NSalerno.Trading</span> that contains the data type <span class="data-type">BusinessDate</span>. Let’s now suppose I’m building a module to encapsulate a solution for handling corporate actions. I would create assembly <span class="data-type">NSalerno.Trading.CorporateActions</span> and its name space would be <span class="data-type">NSalerno.Trading.CorporateActions</span>. Because of the common root name space, it sees <span class="data-type">BusinessDate</span> for free. This is the main point. I don’t need an explicit using statement to bring in the core data types I most often use.</p>
+
+<p>Am I polluting the name space for all the sub-assemblies? I don’t think so because the whole point is that the data types in the core assembly are needed most of the time, if not all the time. That, by the way, is a litmus test for a data type. If the data type is an often-recurring word in the business domain model and is used in over 80% of the code as a data type then it is probably a core concept and data type.</p>
+
+<p><span class="soft-emphasis">"But Nicholas, we can add our 'Core' name space to the list of name spaces implicitly used.”</span> And who really does that? And, would it be a good idea? I like explicit using statements because they let me clearly see the dependencies at a modular level. Implicit using statements seems like a bad feature to me because it is a feature of <a href="https://en.wikipedia.org/wiki/Principle_of_least_astonishment">most surprise</a>. <span class="soft-emphasis">“A data type, from an unrelated name space, isn’t found in any of my explicit usings. Where is it coming from? Oh, it’s globally included.”</span> And you want to talk about name space pollution?</p>
+
+<p>That last thought segues into the general topic of how to design and organize name spaces, which I’ll save for another blog post. This post is specifically about core assemblies.</p>
+
+<p>Core assemblies do not need to be strictly the top-most foundational assembly. You can have relative core assemblies, meaning that it lives nested in the overall name space hierarchy. In this case the assembly is core to that module and all the sub-modules. The top-most core assembly is global to the whole trade management code base. The relative core assembly is visible only to that subset of the trade management code base. Its vocabulary is not applicable to unrelated cousin modules. For example:</p>
+
+<ul>
+<li><span class="data-type">NSalerno.Trading.RiskManagement.Core</span> - Contains the implementation of calculating the risk Greeks of a book of trades.</li>
+<li><span class="data-type">NSalerno.Trading.RiskManagement.Presentation</span> - Contains the implementation of UI screens for exploring risk results.</li>
+<li><span class="data-type">NSalerno.Trading.RiskManagement.Reporting</span> - Contains the implementation of generating risk reports for downstream consumers.</li>
+</ul>
+
+<p>In this example, the core vocabulary of risk management would not be applicable to the implementation of corporate actions. With this organization we don’t pollute the root name space.</p>
+
+<p>There is one wrinkle with my prescription for using core assemblies. An IDE will often provide the convenience feature of adding a new class. All you do is enter a class name and the IDE will create the file, name it, and add in the boilerplate code. The boilerplate code will use a name space that will be the same name of the assembly. To avoid this annoyance, you must add the following property in the C# project file of your core assembly:</p>
+
+<pre><code>&lt;!-- NSalerno.Trading.Core.csproj --&gt;
+&lt;Project Sdk=”Microsoft.NET.Sdk”&gt;
+    &lt;PropertyGroup&gt;
+        &lt;!-- ... --&gt;
+        <span class="added-text">&lt;RootNamespace&gt;NSalerno.Trading&lt;/RootNamespace&gt;</span>
+    &lt;/PropertyGroup&gt;
+&lt;/Project&gt;</code></pre>
+
+<p>This is how I design core assemblies in my .NET code bases and I’ve been happy with the results. However, one can still ask the question <span class="soft-emphasis">“Why bother with the ‘Core’ suffix? Why not just omit the word? It would solve the annoyance of declaring the root name space in the project file.”</span> This is a good question. I do not know the answer, however, I do have a theory. Question, have you ever looked at a directory listing of your build output folder? I have (it’s an OCD thing).</p>
+
+</section>
+
+<section>
+
+<h2>It’s about directory listings</h2>
+
+<p>My theory is that the core assembly solves a problem created by how Windows Explorer sorts names (in which it appears to be neither alphabetical or ASCIIbetical, but some kind of blend of the two). Let’s say we adhere to the rule that assembly file names must match their top-level name space. Let’s also go back to the scenario where we are the .NET team developing the base class libraries. If our top-level name space is <span class="data-type">System</span> then we name our assembly <span class="file-path">System.dll</span>. After building our all of our .NET assemblies it looks like this in Windows Explorer:</p>
+
+<pre><code>System.Collections.dll
+System.Collections.pdb
+<mark>System.dll</mark>
+System.Net.dll
+System.Net.pdb
+System.Numerics.dll
+System.Numerics.pdb
+<mark>System.pdb</mark>
+System.Runtime.dll
+System.Runtime.pdb</code></pre>
+
+<p>Notice something? Our System.dll and System.pdb files are split apart in the listing. This will also be the case for other associated files (e.g., <span class="file-path">System.deps.json</span> or <span class="file-path">System.runtimeconfig.json</span>). This is happening because the period character comes before any alphabetical character.</p>
+
+<p>The solution is to add a dummy word to the assembly’s name. By doing so we give something for the sorting algorithm to use. Let’s do this to our assembly and then see what happens:</p>
+
+<pre><code>System.Collections.dll
+System.Collections.pdb
+<mark>System.Core.dll</mark>
+&ZeroWidthSpace;<mark>System.Core.pdb</mark>
+System.Net.dll
+System.Net.pdb
+System.Numerics.dll
+System.Numerics.pdb
+System.Runtime.dll
+System.Runtime.pdb
+</code></pre>
+
+<p>Ah, now our System assembly has all its files adjacent to each other.</p>
+
+<p>To conclude, the core assembly does three things for us. First, it provides automatic access to the important, often used, data types of the domain area. Second, it self-documents the fact that the nature of the assembly is foundational. Third, it makes files group expectedly in Windows Explorer.</p>
+
+</section>
+
+</article>
+</main>
+
+<footer>
+<p><a href="https://nsalerno.github.io">NSalerno</a> © 2026 by <a href="https://nsalerno.github.io/about/me.html">Nicholas Salerno</a> is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
+</footer>
+
+</body>
+
+</html>

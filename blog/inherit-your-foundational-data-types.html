@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<link rel="stylesheet" href="../normalize.css">
+<link rel="stylesheet" href="../site.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inherit your foundational data types - NSalerno</title>
+</head>
+
+<body>
+
+<header>
+<h1>NSalerno</h1>
+</header>
+
+<nav>
+<ul>
+
+<li><a href="../index.html">Home</a></li>
+
+<li><a href="../about/index.html">About</a></li>
+
+<li><a href="./index.html">Blog</a></li>
+
+<li>
+<ul>
+<li><a href="./2026.html">2026</a></li>
+<li><a href="./2027.html">2027</a></li>
+<li>2027-01-01</li>
+</ul>
+</li>
+
+<li><a href="../glossary/index.html">Glossary</a></li>
+
+<li><a href="../notes/index.html">Notes</a></li>
+
+</ul>
+</nav>
+
+<main>
+<article>
+
+<h1>Inherit your foundational data types</h1>
+
+<section>
+
+<p>This post is mainly about C# but it also applies to any programming language that supports the notion of a name space<sup>1</sup> that forms a hierarchy. Often the case with such programming languages, you have visibility to all the data types of your own name space. In addition, you also have visibility to all the public data types of the ancestral name spaces above. However, you must explicitly import a foreign name space to have visibility to the public data types of that name space.</p>
+
+<p class="notice">1: Yes, "name space" rather than "namespace" (not a valid English word).</p>
+
+<p>When developing a software domain layer, we often create core domain data types that are needed by most, if not all, use case implementations. These data types often form a shared library for projects to depend. You would like to think that because these types are integral that they would be easy to access. However, I often see this in code bases I have worked:</p>
+
+<pre><code>namespace Contoso.FinTech.Business.Core.Common.Utilities;
+
+public struct BusinessDate
+{
+    // Definition
+}</code></pre>
+
+<p>What do we have here? We have a critical core data type defined. However, it lives all the way in a yonder name space. In addition, the author of this assembly is not using <a href="./the-purpose-of-the-core-assembly.html">core</a> in the appropriate way. And, for the record, that example name space isn’t wordy for the sake of illustration. I’ve seen some deeply nested name spaces to hold the so-called <span class="soft-emphasis">utility</span> classes.</p>
+
+<p>Where does this get used? Here:</p>
+
+<pre><code>using Contoso.FinTech.Business.Core.Common.Utilities;
+using Contoso.FinTech.TradeMgmt.Shared.Positions;
+using System.Collections.Generic;
+
+namespace Contoso.FinTech.RiskMgmt.Reporting;
+
+// An interface to various kinds of risk reports
+public interface IRiskReport
+{
+   // ...
+   IEnumerable&lt;ReportLineTuple&gt; Generate(IEnumerable&lt;Position&gt; positions, BusinessDate asOfDate);
+   // ...
+}</code></pre>
+
+<p>We have a module (risk management reports) that depends on working with business dates. Thus, the module imports the name space that contains <span class="data-type">BusinessDate</span>. This, in my opinion, is wrong. The name space hierarchy is upside-down (like a pyramid resting on its peak).</p>
+
+<p>The better approach is to have the core foundational data types live in a shallow name space and have concrete workflow implementations live in a (relatively) deeper name space, such that the concrete workflow inherits all the core data types for free (due to being a proper descendent of the shallow name space). By <span class="soft-emphasis">workflow</span> I mean any class that gets something concrete done, as opposed to a base or intermediary class that implements a framework for building concrete applications.</p>
+
+<p>The rationale is that all workflows, however unrelated they are to each other, need to work with the foundational data types that make up the vocabulary of the domain. Why make ourselves go out of our way to import these foundational data types?</p>
+
+<p>I’m not complaining about one assembly. The example snippet above is simply to illustrate the issue. I have seen many foundational data types distributed across various name spaces, all of which are deeply nested (note in the above code snippet we also have to import <span class="data-type">Position</span> from another yonder name space).</p>
+
+<p>As a result, I have seen concrete class files with over 100 using statements at the top of the file. Why does this bother me so much? The answer leads to my next point.</p>
+
+<p>Another rationale for organizing name spaces the way I do is that it allows for visualizing and understanding the dependencies of a class. By putting the foundational classes in ancestral name spaces, you no longer need the explicit imports. The only imports remaining are the modular dependencies of your code base (ignoring the imports of the .NET system name spaces). I like that at the top of the file I can see the amount of coupling I have going. I can set thresholds for myself, where a breach means a rethink of the overall design. I cannot do this when I have at least fifty guaranteed imports in each source file.</p>
+
+<p>Lastly, there is another interesting consequence of inheriting your ancestral name spaces. I don’t do this too much but when I do, I’m usually happy with the results. You can access cousin data types via relative name space scoping. What do I mean? As you know, you can always access any data type by typing out the full name space. For example:</p>
+
+<pre><code>public System.Collections.Generic.IEnumerable&lt;string&gt; ProcessItems(System.Collections.Generic.IReadOnlyList&lt;Position&gt;)
+{
+    // Method logic here
+}</code></pre>
+
+<p>See, you don’t need to import the collections name space. However, this is too verbose to be practical so we don’t do it. We look to import the name space in this case. You may say <span class="soft-emphasis">“Well, of course Nicholas, who would ever fully qualify their data types?”</span> C++ programmers, that’s who (if you ever had to deal with header files, I’m glad I don’t anymore).</p>
+
+<p>So, you can fully qualify a data type or you can use its name space to access the type directly. But, did you know you can do relative qualifiers? Observe the following:</p>
+
+<pre><code>// This is our ORM layer
+namespace Contoso.HRManagement<mark>.Entity</mark>
+{
+    // This is heavy-weight for running app logic
+    public class Employee
+    {
+        public Group Department { get; private set; }
+
+        public int Id { get; private set; }
+
+        public Employee Manager { get; private set; }
+
+        public string Name { get; private set; }
+
+        // App logic encapsulated by this class
+        public void Transfer(Group department) { }
+    }
+}
+
+// This is light-weight for marshalling data
+namespace Contoso.HRManagement<mark>.Api</mark>
+{
+    // This is a DTO (serialize to JSON/XML)
+    public class Employee
+    {
+        public int DepartmentId { get; set; }
+
+        public int Id { get; set; }
+
+        public int ManagerId { get; set; }
+
+        public string Name { get; set; }
+
+        // There is no app logic here
+    }
+}
+
+// This is our REST API
+namespace Contoso.HRManagement.Web
+{
+    public class EmployeeController
+    {
+        [HttpGet]
+        public ActionResult&lt;<mark>Api.</mark>Employee&gt; GetManager(int employeeId)
+        {
+            var entity = Load(employeeId);
+            var result = Convert(entity.Manager);
+            return Ok(result);
+        }
+
+        // Other API end points here
+
+        private <mark>Api.</mark>Employee Convert(<mark>Entity.</mark>Employee entity)
+        {
+            return new <mark>Api.</mark>Employee
+            {
+                DepartmentId = entity.Department.Id,
+                Id = entity.Id,
+                ManagerId = entity.Manager.Id,
+                Name = entity.Name,
+            };
+        }
+
+        // Many API end points need to load an employee.
+        // Let’s not duplicate this paragraph of code.
+        private <mark>Entity.</mark>Employee Load (int employeeId)
+        {
+            // Call into dependency injected repository interface
+            // Boilerplate code for cross cutting concerns
+            // (e.g., logging)
+        }
+    }
+}</code></pre>
+
+<p>We have the following going on:</p>
+
+<ol>
+<li>We have an entity name space for our entity types.</li>
+<li>We have an API name space for data transfer objects.</li>
+<li>We have our REST controller class that works with both.</li>
+<li>The REST controller class can work with both types without the need of either a using statement or fully qualified data type names.</li>
+<li>The code reads well.</li>
+</ol>
+
+<p>Without relative qualifiers we would have to do something to resolve the ambiguity. The most common technique I’ve seen is the most intuitive, simply add a suffix to the class name (e.g., <span class="data-type">Api.Employee</span> becomes <span class="data-type">EmployeeDto</span>). I’m not opposed to that and in fact I do have some types contain a suffix to make it clear the nature of the class. But, if I can get away with it, I sometimes choose to utilize relative qualifiers.</p>
+
+<p>You can critique the example above. You may say <span class="soft-emphasis">“We have reflection, you don’t need to write out the assignment from entity to DTO.”</span> You may also say <span class="soft-emphasis">“We have property attributes that we can adorn on the entity class so that it can be marshalled.”</span> I have concerns about both of those points, which will become future blog posts. However, these questions are a tangent. My example may not be the best, but bear with me as I am illustrating the main idea.</p>
+
+<p>Anyways, this is my recommendation on how to design name spaces. This recommendation is definitely not a hard and fast rule. It’s a guide that does not have to be strictly followed. This particular idea is not something I would fight at length about. It’s more about thinking different about the design and organization of data types.</p>
+
+<p></p>
+
+<p></p>
+
+<p></p>
+
+</section>
+
+</article>
+</main>
+
+<footer>
+<p><a href="https://nsalerno.github.io">NSalerno</a> © 2026-2027 by <a href="https://nsalerno.github.io/about/me.html">Nicholas Salerno</a> is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
+</footer>
+
+</body>
+
+</html>
